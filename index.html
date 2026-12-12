@@ -49,6 +49,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 4px;text-align:left;
 .tbf{height:100%;width:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px;transition:width .1s linear}.tbf.lo{background:var(--bad)}
 .com{background:var(--okbg);color:var(--okfg);border-radius:14px;padding:10px 12px;margin-top:10px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .hint{font-style:italic;color:var(--mut);margin:6px 0}
+.avx{position:absolute;top:-6px;left:2px;width:24px;height:24px;padding:0;border-radius:50%;font-size:.72rem;line-height:1;background:var(--badbg);color:var(--badfg);border:2px solid var(--card)}
 .qimg{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px}.qimg img{max-width:100%;max-height:52vh;border-radius:12px;border:3px solid var(--line);background:#fff;cursor:zoom-in}
 .txa{background:var(--accbg);border-radius:14px;padding:10px 12px;margin:0 0 10px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:clamp(.95rem,1.5vw,1.15rem);max-height:40vh;overflow:auto}
 .zoom{position:fixed;inset:0;background:rgba(10,5,25,.85);z-index:70;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.zoom img{max-width:96vw;max-height:94vh;background:#fff;border-radius:8px}
@@ -2612,6 +2613,7 @@ function playerApp(root,demo){
     else if(d.t==="res"){clearInterval(tm);P.res=d;P.v="res";render();if(d.ok&&!d.ann)confetti()}
     else if(d.t==="report"){clearInterval(tm);P.rep=d;P.v="final";render();if(d.rank===1)confetti()}
     else if(d.t==="kicked"){P.dead=true;clearTimeout(retryT);clearInterval(tm);P.v="kicked";render()}
+    else if(d.t==="removed"){P.dead=true;clearTimeout(retryT);clearInterval(tm);P.v="removed";render()}
     else if(d.t==="err"){P.err=d.msg;render()}
   }
   function startBar(){clearInterval(tm);if(!P.ask.limit){var t0=root.querySelector("#tbt"),b0=root.querySelector(".tb");if(t0)t0.textContent="♾️ sem timer";if(b0)b0.style.display="none";return}var L=P.ask.limit*1000;function f(){var left=L-((P.paused?P.pAt:Date.now())-P.t0),b=root.querySelector("#tbf"),t=root.querySelector("#tbt");if(b){b.style.width=Math.max(0,left/L*100)+"%";b.className="tbf"+(left<L*.25?" lo":"")}if(t)t.textContent=(P.paused?"⏸ ":"⏳ ")+Math.max(0,Math.ceil(left/1000))+"s";if(left<=0&&!P.paused){clearInterval(tm);if(P.v==="ask"){P.v="late";render()}}}f();tm=setInterval(f,100)}
@@ -2624,6 +2626,7 @@ function playerApp(root,demo){
     else if(P.v==="confirm")h+='<div class="card ctr"><div class="bige">'+emo(P.who[0].name)+'</div><h2>Você é <b>'+e(P.who[0].name)+'</b>?</h2><p><button class="pri" data-a="pick" data-v="'+e(P.who[0].id)+'" style="width:100%">Sim, sou eu! 😎</button></p><p><button data-a="other" style="width:100%">Não, sou outra pessoa</button></p></div>';
     else if(P.v==="choose")h+='<div class="card"><h2>Quem é você? 🕵️</h2>'+P.who.map(function(w){return '<p><button class="pri" data-a="pick" data-v="'+e(w.id)+'" style="width:100%">'+emo(w.name)+' '+e(w.name)+'</button></p>'}).join("")+'<p><button data-a="other" style="width:100%">Nenhum desses</button></p></div>';
     else if(P.v==="name")h+='<div class="card"><h2>Primeira vez por aqui! 🎉</h2><p>Como você quer ser chamado(a)?</p><input type="text" id="nm" maxlength="40" style="width:100%" autocomplete="name"><p><button class="pri" data-a="register" style="width:100%">Entrar na sala</button></p></div>';
+    else if(P.v==="removed")h+='<div class="card ctr"><div class="bige">🚪</div><h2>Você saiu da sala</h2><p class="mut">O anfitrião removeu você desta sessão. Se foi engano, recarregue a página e entre de novo.</p></div>';
     else if(P.v==="kicked")h+='<div class="card ctr"><div class="bige">🔌</div><h2>Conexão encerrada</h2><p class="mut">Você entrou na sala em outro aparelho ou aba. Para voltar por aqui, recarregue a página.</p></div>';
     else if(P.v==="wait")h+='<div class="card ctr"><div class="bige bob">'+(P.emo||emo(P.name))+'</div><h2>Olá, '+e(P.name)+'!</h2><p class="mut">'+e(P.text)+'</p></div>';
     else if(P.v==="ask"){var a=P.ask;h+='<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">Questão '+a.i+' de '+a.tot+'</span><b id="tbt"></b></div><div class="tb"><div id="tbf" class="tbf"></div></div><p class="mut">Leia a pergunta na tela e escolha:</p><div class="pl">'+a.opts.map(function(o,i){return '<button class="pk c'+i+(P.sel===i?' sel':'')+'" data-a="sel" data-v="'+i+'">'+LET[i]+'</button>'}).join("")+'</div>'+(P.paused?'<div class="hint">⏸ Pausado pelo anfitrião. O tempo volta a correr quando ele retomar.</div>':'')+'<button class="pri" data-a="send" style="width:100%;margin-top:8px"'+(P.sel<0||P.paused?' disabled':'')+'>Enviar resposta 🚀</button></div>'}
@@ -2801,6 +2804,32 @@ function hostApp(){
     Object.keys(en.res).forEach(function(pid){var x=en.res[pid];DB.a.push({s:SS.id,qid:q.id,n:CUR.n,pid:pid,opt:x.opt,ok:x.ok,ms:x.ms,pts:x.pts})});
     save();V="reveal";render();bcast(function(r){return resMsg(r.pid)});
   }
+  function kickP(pid){
+    if(!SS)return;var p=pById(pid),nm=p?p.name:"este participante";
+    if(!cf("Excluir "+nm+" desta sessão?\nA pessoa é desconectada e as respostas dela nesta sessão saem do placar e do histórico."))return;
+    var r=PL[pid];if(r&&r.conn){send(r.conn,{t:"removed"});var oc=r.conn;setTimeout(function(){try{oc.close()}catch(_){}},300)}
+    delete PL[pid];SS.pids=SS.pids.filter(function(x){return x!==pid});
+    SS.log.forEach(function(en){delete en.res[pid]});if(CUR&&CUR.res)delete CUR.res[pid];
+    DB.a=DB.a.filter(function(x){return !(x.s===SS.id&&x.pid===pid)});
+    var s=DB.s.find(function(x){return x.id===SS.id});if(s)s.pids=s.pids.filter(function(x){return x!==pid});
+    var ainda=DB.a.some(function(x){return x.pid===pid})||DB.s.some(function(x){return x.pids.indexOf(pid)>=0});
+    if(!ainda)DB.p=DB.p.filter(function(x){return x.id!==pid});
+    save();toast(nm+" foi excluído(a) da sessão.");render();if(V==="ask"&&CUR)checkAll();
+  }
+  function mergeDB(d){
+    var n={q:0,qu:0,p:0,s:0,a:0},pmap={};
+    (d.p||[]).forEach(function(p){var ex=pById(p.id)||DB.p.find(function(x){return x.bday===p.bday&&String(x.name).trim().toLowerCase()===String(p.name||"").trim().toLowerCase()});if(ex)pmap[p.id]=ex.id;else{DB.p.push(p);pmap[p.id]=p.id;n.p++}});
+    function mp(id){return pmap[id]||id}
+    (d.q||[]).forEach(function(q){var ex=qById(q.id);if(!ex){DB.q.push(q);n.q++;return}var ch=0;if(q.pre&&!ex.pre){ex.pre=true;ch=1}if(q.img&&q.img.length&&!(ex.img&&ex.img.length)){ex.img=q.img;ch=1}if(q.txt&&!ex.txt){ex.txt=q.txt;ch=1}n.qu+=ch});
+    (d.s||[]).forEach(function(s){var ex=DB.s.find(function(x){return x.id===s.id}),pids=(s.pids||[]).map(mp);if(ex){pids.forEach(function(id){if(ex.pids.indexOf(id)<0)ex.pids.push(id)});return}var ns=Object.assign({},s,{pids:pids});if(s.rank)ns.rank=s.rank.map(function(x){return Object.assign({},x,{pid:mp(x.pid)})});DB.s.push(ns);n.s++});
+    var ka={};DB.a.forEach(function(x){ka[x.s+"|"+x.n+"|"+x.pid]=1});
+    (d.a||[]).forEach(function(x){var y=Object.assign({},x,{pid:mp(x.pid)}),k=y.s+"|"+y.n+"|"+y.pid;if(ka[k])return;ka[k]=1;DB.a.push(y);n.a++});
+    var kk={};DB.asked.forEach(function(x){kk[x.s+"|"+x.n]=1});
+    (d.asked||[]).forEach(function(x){var k=x.s+"|"+x.n;if(kk[k])return;kk[k]=1;DB.asked.push(x)});
+    if(d.em&&typeof d.em==="object")Object.keys(d.em).forEach(function(k){if(!DB.em[k])DB.em[k]=d.em[k]});
+    DB.s.sort(function(a,b){return (a.date||0)-(b.date||0)});
+    return n;
+  }
   function annul(){
     var en=CUR.entry;en.ann=!en.ann;
     DB.asked.forEach(function(a){if(a.s===SS.id&&a.n===en.n)a.ann=en.ann});
@@ -2845,14 +2874,15 @@ function hostApp(){
     var api=!!window.showSaveFilePicker;
     return '<div class="card"><h2>💾 Salvamento</h2><p id="ind" class="mut">'+indHTML()+'</p><p class="mut">O banco é salvo sozinho no navegador deste computador, a cada resposta. Limpar os dados do navegador apaga o banco, então vale manter uma cópia em arquivo.</p>'+
       (api?'<div class="row"><button data-a="newfile">Criar arquivo de backup…</button><button data-a="openfile">Escolher arquivo existente…</button>'+(FH&&!fileOk?'<button class="pri" data-a="reactf">Reativar arquivo</button>':'')+(FH?'<button data-a="loadfile">Carregar do arquivo</button>':'')+'</div><p class="mut">Dica: crie o arquivo dentro da pasta do OneDrive. A página grava nele automaticamente; depois de reabrir a página, um clique em “Reativar arquivo” libera a gravação.</p>':'<p class="mut">Seu navegador não permite vincular um arquivo; use o backup manual abaixo (Chrome ou Edge no computador permitem).</p>')+'</div>'+
-      '<div class="card"><h2>Backup manual e planilhas</h2><div class="row"><button data-a="dlbackup">Baixar backup (.json)</button><label>Restaurar backup: <input type="file" accept=".json" data-c="restore"></label></div><div class="row" style="margin-top:10px"><button data-a="csvq">Questões (CSV)</button><button data-a="csva">Respostas (CSV)</button></div><p class="mut">Os arquivos CSV abrem direto no Excel.</p>'+(M.dmsg?'<div class="msg">'+e(M.dmsg)+'</div>':'')+'</div>';
+      '<div class="card"><h2>Backup manual e planilhas</h2><div class="row"><button data-a="dlbackup">Baixar backup (.json)</button><label>Restaurar backup: <input type="file" accept=".json" data-c="restore"></label><label>Mesclar backup: <input type="file" accept=".json" data-c="merge"></label></div><div class="row" style="margin-top:10px"><button data-a="csvq">Questões (CSV)</button><button data-a="csva">Respostas (CSV)</button></div><p class="mut">Os arquivos CSV abrem direto no Excel.</p><p class="mut"><b>Restaurar</b> troca o banco inteiro pelo do arquivo. <b>Mesclar</b> junta o arquivo ao banco atual sem apagar nada: entram as sessões, respostas, participantes e questões que ainda não existem aqui (útil para trazer uma sessão feita em outro aparelho). A mesma pessoa é reconhecida pelo nome e pela data de aniversário. Baixe um backup antes de mesclar.</p>'+(M.dmsg?'<div class="msg">'+e(M.dmsg)+'</div>':'')+'</div>';
   }
   function avHTML(){
     var ids=Object.keys(PL);
-    return ids.map(function(k){var r=PL[k],p=pById(k);if(!p)return "";var chk=V==="ask"&&CUR&&CUR.res[k];return avatar(p.name,chk,!r.online)}).join("")||'<span class="mut">Ninguém entrou ainda… '+(ZO?'o café está esfriando ☕':'')+'</span>';
+    return ids.map(function(k){var r=PL[k],p=pById(k);if(!p)return "";var chk=V==="ask"&&CUR&&CUR.res[k];return avatar(p.name,chk,!r.online).replace(/<\/div>$/,'<button class="avx" data-a="kickp" data-v="'+e(k)+'" title="Excluir da sessão">✕</button></div>')}).join("")||'<span class="mut">Ninguém entrou ainda… '+(ZO?'o café está esfriando ☕':'')+'</span>';
   }
   function renderAv(){var el=$("#av");if(el)el.innerHTML=avHTML();var n=$("#np");if(n&&SS)n.textContent=SS.pids.length;var c=$("#cnt");if(c&&CUR&&V==="ask"){var on=Object.keys(PL).filter(function(k){return PL[k].online}).length;c.textContent=Object.keys(CUR.res).length+" de "+on+" responderam"}}
-  function sessBar(){return '<div class="nav"><span class="tag">🎮 Sessão ativa · <span id="np">'+SS.pids.length+'</span> participante(s)</span><button class="dng" data-a="endsess">Encerrar sessão</button></div>'}
+  function pmHTML(){if(!M.pm)return "";return '<div class="card"><h3>👥 Participantes desta sessão</h3>'+(SS.pids.length?'<table>'+SS.pids.map(function(pid){var p=pById(pid),r=PL[pid];return '<tr><td>'+(p?emo(p.name)+' '+e(p.name):'?')+'</td><td class="mut">'+(r&&r.online?'🟢 conectado':'⚪ desconectado')+'</td><td>'+score(pid)+' pts</td><td><button class="dng" data-a="kickp" data-v="'+e(pid)+'">Excluir</button></td></tr>'}).join("")+'</table>':'<p class="mut">Ninguém na sessão.</p>')+'<p class="mut">Excluir desconecta a pessoa e apaga as respostas dela nesta sessão. Se ela não tiver participado de nenhuma outra sessão, o cadastro também é removido.</p></div>'}
+  function sessBar(){return '<div class="nav"><span class="tag">🎮 Sessão ativa · <span id="np">'+SS.pids.length+'</span> participante(s)</span><span class="row"><button data-a="pmtog">👥 Participantes</button><button class="dng" data-a="endsess">Encerrar sessão</button></span></div>'+pmHTML()}
   function lobbyV(){
     if(SS.err)return sessBar()+'<div class="card"><div class="warn">Não consegui conectar ao servidor de sinalização: '+e(SS.err)+'. Verifique a internet.</div></div>';
     if(!SS.code)return sessBar()+'<div class="card"><p>Conectando ao servidor…</p></div>';
@@ -2892,7 +2922,7 @@ function hostApp(){
   function revealV(){
     var q=CUR.q,en=CUR.entry,cnt=q.opts.map(function(_,i){return Object.keys(en.res).filter(function(k){return en.res[k].opt===i}).length});
     return '<div class="two"><div>'+banner()+'<div class="card" style="margin-top:0"><div class="row" style="justify-content:space-between"><span class="tag">'+e(q.tema)+'</span><span class="tag">Questão '+CUR.i+' de '+CUR.tot+'</span>'+(en.ann?'<span class="tag rd">anulada</span>':'')+'</div><div style="margin-top:10px">'+stemHTML(q)+'</div><div class="ops">'+q.opts.map(function(o,i){return '<div class="op'+(i===q.ans?' right':'')+'"><span class="lt c'+i+'">'+LET[i]+'</span><span>'+e(o)+'</span><span class="cnt">'+cnt[i]+' resp.</span></div>'}).join("")+'</div>'+(q.com?'<div class="com"><b>Gabarito: '+LET[q.ans]+'.</b> '+fm(q.com)+'</div>':'<div class="com"><b>Gabarito: '+LET[q.ans]+'.</b></div>')+'</div>'+
-      '<div class="row"><button class="pri" data-a="next">'+(SS.bi<SS.queue.length?'Próxima questão ➡️':'Finalizar bloco 🏁')+'</button><button data-a="annul">'+(en.ann?'Desfazer anulação':'Anular questão')+'</button><button data-a="endblock">Encerrar bloco aqui 🏁</button></div></div>'+
+      '<div class="row"><button class="pri" data-a="next">'+(SS.bi<SS.queue.length?'Próxima questão ➡️':'Finalizar bloco 🏁')+'</button><button data-a="annul">'+(en.ann?'Desfazer anulação':'Anular questão')+'</button><button data-a="endblock">Encerrar bloco aqui 🏁</button><button data-a="pmtog">👥 Participantes</button></div>'+pmHTML()+'</div>'+
       '<div class="side"><div class="card" style="margin-top:0"><h3>🏅 Placar</h3>'+rkReveal()+'</div></div></div>';
   }
   function blockV(){
@@ -2972,6 +3002,8 @@ function hostApp(){
     else if(a==="csvs"){dl("sessao.csv",csv([["Nº","Tema","Participante","Resposta","Gabarito","Acertou","Tempo (s)","Pontos","Anulada"]].concat([].concat.apply([],SS.log.map(function(en){var q=qById(en.qid);return Object.keys(en.res).map(function(pid){var x=en.res[pid],p=pById(pid);return [en.n,q.tema,p?p.name:"",LET[x.opt],LET[q.ans],x.ok?"sim":"não",(x.ms/1000).toFixed(1),x.pts,en.ann?"sim":"não"]})})))),"text/csv")}
     else if(a==="endsess"){if(cf("Encerrar a sessão? Quem estiver conectado será desconectado."))endSession()}
     else if(a==="endsess2")endSession();
+    else if(a==="pmtog"){M.pm=!M.pm;render()}
+    else if(a==="kickp")kickP(v);
     else if(a==="copylink"){try{navigator.clipboard.writeText(joinURL()).then(function(){toast("Link copiado!")},function(){toast("Não consegui copiar; selecione o link acima.")})}catch(_){toast("Não consegui copiar; selecione o link acima.")}}
     else if(a==="gocfg"){V="config";M.cfg=null;render();bcast(function(){return{t:"status",text:say("wait")}})}
     else if(a==="startblock")startBlock(M.cfg);
@@ -2988,6 +3020,7 @@ function hostApp(){
     var cfg=M.cfg;
     if(c==="zoeira"){ZO=el.checked;try{localStorage.setItem("zoeira",ZO?"1":"0")}catch(_){}render()}
     else if(c==="impfile"){var f=el.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var t=rd.result;if(t.length>300000){M.impText=t;$("#imp").value="";$("#imp").placeholder="Arquivo "+f.name+" carregado ("+Math.round(t.length/1024)+" KB). Clique em Importar."}else{M.impText=null;$("#imp").value=t}};rd.readAsText(f)}
+    else if(c==="merge"){var f3=el.files[0];if(!f3)return;var r3=new FileReader();r3.onload=function(){try{var d=JSON.parse(r3.result);if(!Array.isArray(d.q))throw 0;if(cf("Mesclar este backup ao banco atual?\nNada do banco atual é apagado: entram só as sessões, respostas, participantes e questões que ainda não existem aqui.")){var n=mergeDB(d);save();M.dmsg="Backup mesclado: "+n.s+" sessão(ões), "+n.a+" resposta(s), "+n.p+" participante(s) e "+n.q+" questão(ões) novas"+(n.qu?"; "+n.qu+" questão(ões) atualizada(s)":"")+"."}}catch(_){M.dmsg="Arquivo de backup inválido."}el.value="";render()};r3.readAsText(f3)}
     else if(c==="restore"){var f2=el.files[0];if(!f2)return;var r2=new FileReader();r2.onload=function(){try{var d=JSON.parse(r2.result);if(!Array.isArray(d.q))throw 0;if(cf("Restaurar este backup e substituir o banco atual?\n("+d.q.length+" questões)")){DB=normDB(d);save();M.dmsg="Backup restaurado."}}catch(_){M.dmsg="Arquivo de backup inválido."}render()};r2.readAsText(f2)}
     else if(c==="seltema"){if(el.checked)cfg.sel[el.dataset.t]=Math.min(5,pool(el.dataset.t,cfg).length)||1;else delete cfg.sel[el.dataset.t];render()}
     else if(c==="qty"){cfg.sel[el.dataset.t]=Math.max(1,parseInt(el.value)||1);render()}
