@@ -49,6 +49,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 4px;text-align:left;
 .tbf{height:100%;width:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px;transition:width .1s linear}.tbf.lo{background:var(--bad)}
 .com{background:var(--okbg);color:var(--okfg);border-radius:14px;padding:10px 12px;margin-top:10px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .hint{font-style:italic;color:var(--mut);margin:6px 0}
+.qimg{margin:10px 0;display:flex;flex-wrap:wrap;gap:8px}.qimg img{max-width:100%;max-height:52vh;border-radius:12px;border:3px solid var(--line);background:#fff;cursor:zoom-in}
+.txa{background:var(--accbg);border-radius:14px;padding:10px 12px;margin:0 0 10px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:clamp(.95rem,1.5vw,1.15rem);max-height:40vh;overflow:auto}
+.zoom{position:fixed;inset:0;background:rgba(10,5,25,.85);z-index:70;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.zoom img{max-width:96vw;max-height:94vh;background:#fff;border-radius:8px}
 .ban{display:flex;align-items:center;gap:12px;background:var(--accbg);border-radius:16px;padding:8px 14px;margin-bottom:10px;font-size:1.15rem;font-weight:700}
 .ban .big-e{font-size:2.4rem;animation:pop .6s}
 .two{display:grid;grid-template-columns:1fr 340px;gap:14px;align-items:start}
@@ -2453,7 +2456,7 @@ function cadernoHTML(rep){
   var bad=rep.items.filter(function(i){return i.st==="bad"});
   var h='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Caderno de erros</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px;color:#1d2330}h1{font-size:1.4rem}.q{border:2px solid #e5e7eb;border-radius:14px;padding:12px 14px;margin:14px 0;break-inside:avoid}.t{color:#6b7385;font-size:.85rem}.o{padding:3px 8px;margin:3px 0;border-radius:8px}.o.r{background:#dcfce7;color:#14532d;font-weight:600}.o.m{background:#fee2e2;color:#7f1d1d}.c{background:#f3e8ff;border-radius:10px;padding:8px 10px;margin-top:8px}.rd{color:#dc2626;font-weight:700}</style></head><body><h1>📓 Caderno de erros — '+e(rep.name)+'</h1><p class="t">'+new Date().toLocaleDateString("pt-BR")+' · '+bad.length+' questão(ões) para revisar</p>';
   bad.forEach(function(i){
-    h+='<div class="q"><div class="t">Questão '+i.n+(i.tema?' · '+e(i.tema):'')+'</div><p>'+e(i.fullStem||i.stem)+'</p>'+(i.sts||[]).map(function(s){return '<p>'+e(s)+'</p>'}).join("")+(i.post?'<p>'+e(i.post)+'</p>':'');
+    h+='<div class="q"><div class="t">Questão '+i.n+(i.tema?' · '+e(i.tema):'')+'</div>'+(i.txt?'<p style="background:#f3e8ff;padding:8px 10px;border-radius:10px">'+e(i.txt)+'</p>':'')+'<p>'+e(i.fullStem||i.stem)+'</p>'+(i.img||[]).map(function(s){return /^(data:image\/|https:\/\/)/i.test(s)?'<p><img src="'+e(s)+'" style="max-width:100%;border:1px solid #ddd;border-radius:8px"></p>':''}).join("")+(i.sts||[]).map(function(s){return '<p>'+e(s)+'</p>'}).join("")+(i.post?'<p>'+e(i.post)+'</p>':'');
     (i.opts||[]).forEach(function(o,k){var cls=LET[k]===i.ans?"r":(LET[k]===i.mine?"m":"");h+='<div class="o '+cls+'"><b>'+LET[k]+')</b> '+e(o)+(LET[k]===i.ans?' ✔ gabarito':'')+(LET[k]===i.mine?' ← sua resposta':'')+'</div>'});
     h+=(i.com?'<div class="c"><b>Justificativa:</b> '+fm(i.com).replace(/<span class="rd">/g,'<span class="rd">').replace(/<b class="cr">/g,'<b>')+'</div>':'')+'</div>';
   });
@@ -2540,13 +2543,16 @@ function parseQs(text,fonteDef){
   var out=[],bad=0;
   text.replace(/\r/g,"").split(/\n\s*\n/).forEach(function(b){
     if(!b.trim())return;
-    var q={tema:"",stem:"",st:[],post:"",opts:[],ans:-1,com:"",fonte:fonteDef||"",tipo:"",pre:false},tx=[],po=[];
+    var q={tema:"",stem:"",st:[],post:"",opts:[],ans:-1,com:"",fonte:fonteDef||"",tipo:"",pre:false,img:[],txt:""},tx=[],po=[];
     b.split("\n").map(function(l){return l.trim()}).filter(Boolean).forEach(function(l){
       var m;
-      if(m=l.match(/^tema:\s*(.*)/i))q.tema=m[1].trim();
+      if(m=l.match(/^imagem:\s*(\S+)/i)){if(/^(data:image\/(png|jpe?g|gif|webp);base64,|https:\/\/)/i.test(m[1]))q.img.push(m[1])}
+      else if(m=l.match(/^texto associado:\s*(.*)/i))q.txt=m[1].trim();
+      else if(m=l.match(/^tema:\s*(.*)/i))q.tema=m[1].trim();
       else if(m=l.match(/^fonte:\s*(.*)/i))q.fonte=m[1].trim();
       else if(m=l.match(/^resolvida:\s*(.*)/i))q.pre=/^(sim|s|true|1)/i.test(m[1].trim());
       else if(m=l.match(/^tipo:\s*(.*)/i))q.tipo=/certo|c\/e/i.test(m[1])?"CE":"ME";
+      else if(m=l.match(/^gabarito:\s*(certo|errado)\b/i))q.ce=m[1].toLowerCase();
       else if(m=l.match(/^gabarito:\s*([A-Ea-e])/i))q.ans=m[1].toUpperCase().charCodeAt(0)-65;
       else if(m=l.match(/^coment[aá]rio:\s*(.*)/i))q.com=m[1];
       else if(m=l.match(/^([A-Ea-e])[\)\.]\s*(.*)/))q.opts.push(m[2]);
@@ -2555,6 +2561,7 @@ function parseQs(text,fonteDef){
       else if(q.st.length)po.push(l);else tx.push(l);
     });
     q.stem=tx.join(" ");q.post=po.join(" ");
+    if(q.ce&&!q.opts.length){q.opts=["Certo","Errado"];q.ans=q.ce==="certo"?0:1;q.tipo="CE"}delete q.ce;
     if(!q.tema)q.tema="Sem tema";
     if(!q.stem||q.opts.length<2||q.ans<0||q.ans>=q.opts.length){bad++;return}
     if(!q.tipo)q.tipo=(q.opts.length===2&&/^certo\b/i.test(q.opts[0])&&/^errado\b/i.test(q.opts[1]))?"CE":"ME";
@@ -2729,7 +2736,7 @@ function hostApp(){
     var kind=en.ann?"ann":(!x?"none":(x.ok?"ok":"bad"));
     return{t:"res",ok:x?x.ok:null,pts:x?x.pts:0,ann:en.ann,ans:CUR.q.ans,total:score(pid),st:statsOf(pid),rank:posOf(pid),of:SS.pids.length,msg:say(kind),streak:streak(pid),fast:fast}}
   function podTitleFor(pid){var r=ranking(),i=0;for(;i<r.length;i++)if(r[i].pid===pid)break;return podTitle(i+1,r.length,r[i]?r[i].name:"")}
-  function buildReport(pid){var p=pById(pid);var items=SS.log.filter(function(en){return en.res[pid]}).map(function(en){var q=qById(en.qid),x=en.res[pid];return{n:en.n,st:en.ann?"na":(x.ok?"ok":"bad"),tema:q.tema,stem:q.stem,fullStem:q.stem,sts:q.st.map(function(s){return s.lab+" "+s.t}),post:q.post,opts:q.opts,mine:LET[x.opt],ans:LET[q.ans],mineT:q.opts[x.opt],ansT:q.opts[q.ans],com:q.com}});return{t:"report",name:p?p.name:"?",st:statsOf(pid),total:score(pid),rank:posOf(pid),of:SS.pids.length,title:podTitleFor(pid),items:items}}
+  function buildReport(pid){var p=pById(pid);var items=SS.log.filter(function(en){return en.res[pid]}).map(function(en){var q=qById(en.qid),x=en.res[pid];return{n:en.n,st:en.ann?"na":(x.ok?"ok":"bad"),tema:q.tema,stem:q.stem,fullStem:q.stem,sts:q.st.map(function(s){return s.lab+" "+s.t}),post:q.post,img:q.img||[],txt:q.txt||"",opts:q.opts,mine:LET[x.opt],ans:LET[q.ans],mineT:q.opts[x.opt],ansT:q.opts[q.ans],com:q.com}});return{t:"report",name:p?p.name:"?",st:statsOf(pid),total:score(pid),rank:posOf(pid),of:SS.pids.length,title:podTitleFor(pid),items:items}}
   function sendState(c,pid){
     if(V==="ask"&&CUR){if(CUR.res[pid])send(c,{t:"sent",msg:say("sent")});else send(c,askMsg((CUR.pausedAt||Date.now())-CUR.start))}
     else if(V==="reveal"&&CUR)send(c,resMsg(pid));
@@ -2819,8 +2826,8 @@ function hostApp(){
     var T=temas(),u=usedSet();
     var rows=T.map(function(t){var l=DB.q.filter(function(q){return q.tema===t}),n=l.filter(function(q){return u[q.id]}).length;return '<tr><td>'+e(t)+'</td><td>'+l.length+'</td><td>'+(l.length-n)+'</td><td>'+n+'</td><td><button data-a="viewt" data-v="'+e(t)+'">Ver</button></td></tr>'}).join("");
     var list="";
-    if(M.vt){var qsl=DB.q.filter(function(q){return q.tema===M.vt}),sl=M.qs||(M.qs={}),ns=qsl.filter(function(q){return sl[q.id]}).length;list='<h3>'+e(M.vt)+'</h3><div class="row"><button data-a="selall">Selecionar todas</button><button data-a="selnone">Limpar seleção</button><button class="pri" data-a="setres" data-v="1">✔ Marcar como resolvidas</button><button data-a="setres" data-v="0">Marcar como inéditas</button><span class="mut">'+ns+' selecionada(s)</span></div>'+(M.bmsg?'<div class="msg">'+e(M.bmsg)+'</div>':'')+'<table>'+qsl.map(function(q){return '<tr><td><input type="checkbox" data-c="qsel" data-id="'+q.id+'"'+(sl[q.id]?' checked':'')+'></td><td><span class="tag">'+(u[q.id]?'✔ resolvida':'inédita')+'</span></td><td><span class="tag">'+q.tipo+'</span>'+(q.fonte?' <span class="tag">'+e(q.fonte)+'</span>':'')+(q.rev?' <span class="tag rd">revisar</span>':'')+'<div class="sys">'+e(q.stem.slice(0,200))+'</div></td><td><button data-a="toggleres" data-v="'+q.id+'">'+(u[q.id]?'Desmarcar':'Marcar resolvida')+'</button> <button class="dng" data-a="delq" data-v="'+q.id+'">Excluir</button></td></tr>'}).join("")+'</table>'}
-    return '<div class="card"><h2>📥 Importar questões</h2><p class="mut">Cole o texto no mesmo formato de antes (Tema:, enunciado, A) B) C)…, Gabarito:, Comentário:). Linhas opcionais por questão: <code>Fonte: Gran</code>, <code>Tipo: Certo/Errado</code> e <code>Resolvida: sim</code> (já feita antes do app; conta como “resolvida” nos filtros). Questões repetidas são ignoradas. No comentário, <code>{{trecho original}}</code> aparece em vermelho e <code>[[correção]]</code> em negrito.</p><textarea id="imp" placeholder="Cole aqui…"></textarea><div class="row" style="margin-top:8px"><label>Fonte (para as que não tiverem): <input id="impf" placeholder="Gran, Q Concursos, Claude…" value="'+e(M.fonte||"")+'"></label><input type="file" id="impfile" accept=".txt,.text" data-c="impfile"><button class="pri" data-a="import">Importar</button></div>'+(M.msg?'<div class="msg">'+M.msg+'</div>':'')+'</div>'+
+    if(M.vt){var qsl=DB.q.filter(function(q){return q.tema===M.vt}),sl=M.qs||(M.qs={}),ns=qsl.filter(function(q){return sl[q.id]}).length;list='<h3>'+e(M.vt)+'</h3><div class="row"><button data-a="selall">Selecionar todas</button><button data-a="selnone">Limpar seleção</button><button class="pri" data-a="setres" data-v="1">✔ Marcar como resolvidas</button><button data-a="setres" data-v="0">Marcar como inéditas</button><span class="mut">'+ns+' selecionada(s)</span></div>'+(M.bmsg?'<div class="msg">'+e(M.bmsg)+'</div>':'')+'<table>'+qsl.map(function(q){return '<tr><td><input type="checkbox" data-c="qsel" data-id="'+q.id+'"'+(sl[q.id]?' checked':'')+'></td><td><span class="tag">'+(u[q.id]?'✔ resolvida':'inédita')+'</span></td><td><span class="tag">'+q.tipo+'</span>'+(q.fonte?' <span class="tag">'+e(q.fonte)+'</span>':'')+(q.rev?' <span class="tag rd">revisar</span>':'')+(q.img&&q.img.length?' <span class="tag">🖼️ imagem</span>':'')+'<div class="sys">'+e(q.stem.slice(0,200))+'</div></td><td><button data-a="toggleres" data-v="'+q.id+'">'+(u[q.id]?'Desmarcar':'Marcar resolvida')+'</button> <button class="dng" data-a="delq" data-v="'+q.id+'">Excluir</button></td></tr>'}).join("")+'</table>'}
+    return '<div class="card"><h2>📥 Importar questões</h2><p class="mut">Cole o texto no mesmo formato de antes (Tema:, enunciado, A) B) C)…, Gabarito:, Comentário:). Linhas opcionais por questão: <code>Fonte: Gran</code>, <code>Tipo: Certo/Errado</code> e <code>Resolvida: sim</code> (já feita antes do app; conta como “resolvida” nos filtros). Também aceita <code>Texto associado: …</code> (texto-base, mostrado acima do enunciado), <code>Imagem: …</code> (figura embutida ou endereço https; aparece abaixo do enunciado e amplia ao clicar) e <code>Gabarito: Certo</code>/<code>Errado</code>. Arquivos grandes: use o botão de arquivo em vez de colar. Questões repetidas são ignoradas. No comentário, <code>{{trecho original}}</code> aparece em vermelho e <code>[[correção]]</code> em negrito.</p><textarea id="imp" placeholder="Cole aqui…"></textarea><div class="row" style="margin-top:8px"><label>Fonte (para as que não tiverem): <input id="impf" placeholder="Gran, Q Concursos, Claude…" value="'+e(M.fonte||"")+'"></label><input type="file" id="impfile" accept=".txt,.text" data-c="impfile"><button class="pri" data-a="import">Importar</button></div>'+(M.msg?'<div class="msg">'+M.msg+'</div>':'')+'</div>'+
       '<div class="card"><h2>📚 Temas</h2>'+(T.length?'<table><tr><th>Tema</th><th>Total</th><th>Inéditas</th><th>Resolvidas</th><th></th></tr>'+rows+'</table>':'<p class="mut">Nenhuma questão ainda.</p>')+list+'</div>';
   }
   function annulled(x){return DB.asked.some(function(a){return a.s===x.s&&a.n===x.n&&a.ann})}
@@ -2865,7 +2872,7 @@ function hostApp(){
       '<label>Tempo por questão (s): <input type="number" min="5" max="300" value="'+(cfg.limit||cfg.lastLimit||30)+'" style="width:5em" data-c="f_limit"'+(cfg.limit?'':' disabled')+'></label><label><input type="checkbox" data-c="f_notimer"'+(cfg.limit?'':' checked')+'> ♾️ Sem timer</label></div><p>'+zoeiraBox()+'</p></div>'+
       '<div class="card"><h3>Matérias e quantidade de questões</h3>'+(T.length?'<table>'+rows+'</table>':'<p class="mut">Banco vazio.</p>')+'<p style="margin-top:12px"><button class="pri" data-a="startblock"'+(tot?'':' disabled')+'>Iniciar bloco ('+tot+' questões) 🚀</button></p></div>';
   }
-  function stemHTML(q){return '<div class="stem">'+e(q.stem)+'</div>'+q.st.map(function(s){return '<div class="stm"><b>'+e(s.lab)+'</b> '+e(s.t)+'</div>'}).join("")+(q.post?'<div class="stem" style="margin-top:8px">'+e(q.post)+'</div>':'')}
+  function stemHTML(q){return (q.txt?'<div class="txa">'+e(q.txt)+'</div>':'')+'<div class="stem">'+e(q.stem)+'</div>'+(q.img&&q.img.length?'<div class="qimg">'+q.img.map(function(s){return '<img src="'+e(s)+'" alt="Figura da questão" data-a="zoom" data-v="'+e(s)+'">'}).join("")+'</div>':'')+q.st.map(function(s){return '<div class="stm"><b>'+e(s.lab)+'</b> '+e(s.t)+'</div>'}).join("")+(q.post?'<div class="stem" style="margin-top:8px">'+e(q.post)+'</div>':'')}
   function askV(){
     var q=CUR.q,on=Object.keys(PL).filter(function(k){return PL[k].online}).length;
     return '<div class="card"><div class="row" style="justify-content:space-between"><span class="tag">'+e(q.tema)+'</span><span class="tag">Questão '+CUR.i+' de '+CUR.tot+' · bloco '+SS.blockN+'</span></div><div style="margin-top:10px">'+stemHTML(q)+'</div><div class="ops">'+q.opts.map(function(o,i){return '<div class="op"><span class="lt c'+i+'">'+LET[i]+'</span><span>'+e(o)+'</span></div>'}).join("")+'</div><div class="tb"><div id="tbf" class="tbf"></div></div><div class="row" style="justify-content:space-between"><b id="tbt"></b><span id="cnt" class="mut">'+Object.keys(CUR.res).length+' de '+on+' responderam</span>'+(CUR.limit?'<button data-a="pause">'+(CUR.pausedAt?'▶️ Retomar':'⏸️ Pausar')+'</button>':'')+'<button data-a="endq">Encerrar agora</button></div>'+(CUR.hint?'<div class="hint">'+e(CUR.hint)+'</div>':'')+'<div class="avs" id="av">'+avHTML()+'</div></div>';
@@ -2949,10 +2956,10 @@ function hostApp(){
     else if(a==="delq"){if(cf("Excluir esta questão do banco?")){DB.q=DB.q.filter(function(q){return q.id!==v});save();render()}}
     else if(a==="delp"){if(cf("Excluir este participante? As respostas dele continuam no histórico.")){DB.p=DB.p.filter(function(p){return p.id!==v});save();render()}}
     else if(a==="import"){
-      var txt=$("#imp").value,fonte=$("#impf").value.trim();M.fonte=fonte;
+      var txt=$("#imp").value||M.impText||"",fonte=$("#impf").value.trim();M.fonte=fonte;M.impText=null;
       var r=parseQs(txt,fonte),have={};DB.q.forEach(function(q){have[q.id]=q});var add=0,dup=0,upd=0;
-      r.qs.forEach(function(q){var ex=have[q.id];if(ex){dup++;if(q.pre&&!ex.pre){ex.pre=true;upd++}return}var nq={id:q.id,tema:q.tema,stem:q.stem,st:q.st,post:q.post,opts:q.opts,ans:q.ans,com:q.com,fonte:q.fonte,tipo:q.tipo,pre:q.pre,rev:false};have[q.id]=nq;DB.q.push(nq);add++});
-      M.msg=add+' adicionada(s) · '+dup+' repetida(s) ignorada(s)'+(upd?' ('+upd+' marcada(s) como resolvida(s))':'')+(r.bad?' · <b>'+r.bad+' bloco(s) sem enunciado, alternativas ou gabarito foram ignorados</b>':'');
+      r.qs.forEach(function(q){var ex=have[q.id];if(ex){dup++;var ch=0;if(q.pre&&!ex.pre){ex.pre=true;ch=1}if(q.img.length&&!(ex.img&&ex.img.length)){ex.img=q.img;ch=1}if(q.txt&&!ex.txt){ex.txt=q.txt;ch=1}upd+=ch;return}var nq={id:q.id,tema:q.tema,stem:q.stem,st:q.st,post:q.post,opts:q.opts,ans:q.ans,com:q.com,fonte:q.fonte,tipo:q.tipo,pre:q.pre,rev:false,img:q.img,txt:q.txt};have[q.id]=nq;DB.q.push(nq);add++});
+      M.msg=add+' adicionada(s) · '+dup+' repetida(s) ignorada(s)'+(upd?' ('+upd+' atualizada(s): resolvida, imagem ou texto associado)':'')+(r.bad?' · <b>'+r.bad+' bloco(s) sem enunciado, alternativas ou gabarito foram ignorados</b>':'');
       if(add||upd)save();render();
     }
     else if(a==="newfile")pickFileHandle(true);
@@ -2975,11 +2982,12 @@ function hostApp(){
     else if(a==="annul")annul();
     else if(a==="finish")finish();
     else if(a==="replay"){render();setTimeout(confetti,3600)}
+    else if(a==="zoom"){var z=document.createElement("div");z.className="zoom";z.innerHTML='<img src="'+e(v)+'" alt="Figura ampliada">';z.onclick=function(){z.remove()};document.body.appendChild(z)}
   }
   function chg(c,el){
     var cfg=M.cfg;
     if(c==="zoeira"){ZO=el.checked;try{localStorage.setItem("zoeira",ZO?"1":"0")}catch(_){}render()}
-    else if(c==="impfile"){var f=el.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){$("#imp").value=rd.result};rd.readAsText(f)}
+    else if(c==="impfile"){var f=el.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var t=rd.result;if(t.length>300000){M.impText=t;$("#imp").value="";$("#imp").placeholder="Arquivo "+f.name+" carregado ("+Math.round(t.length/1024)+" KB). Clique em Importar."}else{M.impText=null;$("#imp").value=t}};rd.readAsText(f)}
     else if(c==="restore"){var f2=el.files[0];if(!f2)return;var r2=new FileReader();r2.onload=function(){try{var d=JSON.parse(r2.result);if(!Array.isArray(d.q))throw 0;if(cf("Restaurar este backup e substituir o banco atual?\n("+d.q.length+" questões)")){DB=normDB(d);save();M.dmsg="Backup restaurado."}}catch(_){M.dmsg="Arquivo de backup inválido."}render()};r2.readAsText(f2)}
     else if(c==="seltema"){if(el.checked)cfg.sel[el.dataset.t]=Math.min(5,pool(el.dataset.t,cfg).length)||1;else delete cfg.sel[el.dataset.t];render()}
     else if(c==="qty"){cfg.sel[el.dataset.t]=Math.max(1,parseInt(el.value)||1);render()}
@@ -2997,7 +3005,7 @@ function hostApp(){
   /* ---- início ---- */
   app.innerHTML='<p class="mut">Carregando…</p>';
   if(DEMO){
-    DB=emptyDB();EMAP=DB.em;var r=parseQs(SAMPLE,"");r.qs.forEach(function(q){DB.q.push({id:q.id,tema:q.tema,stem:q.stem,st:q.st,post:q.post,opts:q.opts,ans:q.ans,com:q.com,fonte:q.fonte,tipo:q.tipo,pre:q.pre,rev:false})});
+    DB=emptyDB();EMAP=DB.em;var r=parseQs(SAMPLE,"");r.qs.forEach(function(q){DB.q.push({id:q.id,tema:q.tema,stem:q.stem,st:q.st,post:q.post,opts:q.opts,ans:q.ans,com:q.com,fonte:q.fonte,tipo:q.tipo,pre:q.pre,rev:false,img:q.img,txt:q.txt})});
     render();
   }else{
     kvGet("db").then(function(d){DB=normDB(d);return kvGet("fh")}).then(function(h){
